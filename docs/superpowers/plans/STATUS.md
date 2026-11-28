@@ -5,7 +5,7 @@ States: `READY` (can start once the previous PR is merged) · `IN PROGRESS` · `
 
 | Milestone | Branch | State | PR | Notes |
 |---|---|---|---|---|
-| M0 Planning docs | `docs/planning` | IN REVIEW | (see PR) | spec, plan, CLAUDE.md |
+| M0 Planning docs | `docs/planning` | IN REVIEW | [#1](https://github.com/EdibHamzaArslan/superpowers-chat-app/pull/1) | spec, plan, CLAUDE.md |
 | M1 Foundation | `feat/m1-foundation` | READY | | starts after M0 is merged |
 | M2 Accounts | `feat/m2-auth` | READY | | |
 | M3 Provider keys & models | `feat/m3-keys-models` | READY | | |
