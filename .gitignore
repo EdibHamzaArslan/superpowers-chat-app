@@ -1,0 +1,25 @@
+# env / secrets
+.env
+.env.*
+!.env.example
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# node
+node_modules/
+dist/
+coverage/
+
+# editors / OS
+.vscode/
+.idea/
+.DS_Store
+
+# local claude settings
+.claude/settings.local.json
