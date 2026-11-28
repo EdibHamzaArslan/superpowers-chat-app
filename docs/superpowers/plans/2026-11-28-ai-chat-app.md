@@ -99,13 +99,13 @@ Deliverable: `docker compose up --build` starts db, api, web, ollama, ollama-ini
 - Produces: `create_app() -> FastAPI`; `GET /api/health` → `200 {"status": "ok"}`.
 - Produces (tests): fixtures `client` (httpx.AsyncClient on ASGITransport, `get_session` overridden to the test DB) and `session`; tables created from `Base.metadata` once per test session, every table truncated between tests. Test DB from env `TEST_DATABASE_URL`, default `postgresql+asyncpg://chat:chat@localhost:5433/chat_test`.
 
-- [ ] **Step 1:** Install uv if missing (`curl -LsSf https://astral.sh/uv/install.sh | sh`). Create `backend/pyproject.toml` (deps: fastapi, uvicorn[standard], sqlalchemy[asyncio], asyncpg, alembic, pgvector, pydantic-settings; dev: pytest, pytest-asyncio, httpx, ruff). `asyncio_mode = "auto"`.
-- [ ] **Step 2:** `db/init/01-init.sql`: `CREATE DATABASE chat_test;` then `CREATE EXTENSION IF NOT EXISTS vector;` in both `chat` and `chat_test` (`\c` between). `docker-compose.yml` with `db` service: `pgvector/pgvector:pg16`, env from `.env`, volume `pgdata`, mount `./db/init`, ports `127.0.0.1:${DB_PORT:-5433}:5432`, healthcheck `pg_isready`.
-- [ ] **Step 3: Write the failing test** `tests/test_health.py::test_health` — `GET /api/health` → 200, `{"status": "ok"}`.
-- [ ] **Step 4:** `docker compose up -d db && cd backend && uv run pytest -v` → FAIL (app missing).
-- [ ] **Step 5:** Implement `config.py`, `db.py`, `main.py`, `models.py` (empty import hub for now), conftest fixtures; init async Alembic (`alembic init -t async alembic`), `env.py` reads `get_settings().database_url` and `Base.metadata` from `app.models`.
-- [ ] **Step 6:** `uv run pytest -v` → PASS; `uv run ruff check . && uv run ruff format --check .` → clean.
-- [ ] **Step 7: Commit** `feat(backend): FastAPI skeleton, settings, db, test harness`
+- [x] **Step 1:** Install uv if missing (`curl -LsSf https://astral.sh/uv/install.sh | sh`). Create `backend/pyproject.toml` (deps: fastapi, uvicorn[standard], sqlalchemy[asyncio], asyncpg, alembic, pgvector, pydantic-settings; dev: pytest, pytest-asyncio, httpx, ruff). `asyncio_mode = "auto"`.
+- [x] **Step 2:** `db/init/01-init.sql`: `CREATE DATABASE chat_test;` then `CREATE EXTENSION IF NOT EXISTS vector;` in both `chat` and `chat_test` (`\c` between). `docker-compose.yml` with `db` service: `pgvector/pgvector:pg16`, env from `.env`, volume `pgdata`, mount `./db/init`, ports `127.0.0.1:${DB_PORT:-5433}:5432`, healthcheck `pg_isready`.
+- [x] **Step 3: Write the failing test** `tests/test_health.py::test_health` — `GET /api/health` → 200, `{"status": "ok"}`.
+- [x] **Step 4:** `docker compose up -d db && cd backend && uv run pytest -v` → FAIL (app missing).
+- [x] **Step 5:** Implement `config.py`, `db.py`, `main.py`, `models.py` (empty import hub for now), conftest fixtures; init async Alembic (`alembic init -t async alembic`), `env.py` reads `get_settings().database_url` and `Base.metadata` from `app.models`.
+- [x] **Step 6:** `uv run pytest -v` → PASS; `uv run ruff check . && uv run ruff format --check .` → clean.
+- [x] **Step 7: Commit** `feat(backend): FastAPI skeleton, settings, db, test harness`
 
 ### Task 2: Frontend skeleton + web container
 
