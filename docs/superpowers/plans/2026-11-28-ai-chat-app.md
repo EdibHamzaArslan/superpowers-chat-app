@@ -163,8 +163,8 @@ Deliverable: users can sign up, log in, log out; unauthenticated users are redir
 - Produces endpoints: `POST /api/auth/signup {username, password}` → 201 `{id, username}` + cookie; 409 `{"detail":"Username taken"}`; 422 on invalid username/short password. `POST /api/auth/login` → 200 `{id, username}` + cookie; 401 `{"detail":"Invalid username or password"}`. `POST /api/auth/logout` → 204, cookie cleared. `GET /api/auth/me` → 200 `{id, username}` or 401.
 - Produces (tests): fixture `auth_client(username="alice")` factory returning a logged-in AsyncClient; used by every later backend test.
 
-- [ ] **Step 0: Bump FastAPI.** M1 locked `fastapi==0.115.6`, which pulls `starlette==0.41.3`. That is older than the fixes for published Starlette advisories on multipart uploads (fixed in 0.47.2) and `Range` headers (fixed in 0.49.1). Pin `fastapi` to the current stable release, which must resolve to `starlette>=0.49.1`. Check the FastAPI and Starlette GitHub security advisories at bump time and note the chosen versions in a `pyproject.toml` comment. Run `uv lock`, then `uv run pytest -v` → still PASS. Commit `chore(backend): bump fastapi/starlette for security fixes`.
-- [ ] **Step 1: Write the failing tests** in `test_auth.py` and `test_migrations.py`:
+- [x] **Step 0: Bump FastAPI.** M1 locked `fastapi==0.115.6`, which pulls `starlette==0.41.3`. That is older than the fixes for published Starlette advisories on multipart uploads (fixed in 0.47.2) and `Range` headers (fixed in 0.49.1). Pin `fastapi` to the current stable release, which must resolve to `starlette>=0.49.1`. Check the FastAPI and Starlette GitHub security advisories at bump time and note the chosen versions in a `pyproject.toml` comment. Run `uv lock`, then `uv run pytest -v` → still PASS. Commit `chore(backend): bump fastapi/starlette for security fixes`.
+- [x] **Step 1: Write the failing tests** in `test_auth.py` and `test_migrations.py`:
   - `test_migrations.py::test_upgrade_head_on_empty_db_matches_models`:
     - (Re)create an empty database `chat_migrate_test` on the test server. Use an AUTOCOMMIT connection: `DROP DATABASE IF EXISTS … WITH (FORCE)`, then `CREATE DATABASE`.
     - Run `sys.executable -m alembic upgrade head`, then `-m alembic check`, as subprocesses with `cwd=backend/` and `DATABASE_URL` pointing at the new database. Both exit 0. `alembic check` fails if the models and migrations have drifted.
@@ -178,10 +178,10 @@ Deliverable: users can sign up, log in, log out; unauthenticated users are redir
   - `test_logout_clears_session` — after logout, `/me` → 401.
   - `test_tampered_or_expired_token_401` — cookie `session=garbage` → 401; token made with `exp` in the past → 401.
   - `test_password_not_stored_plain` — `users.password_hash` != password and starts with `$argon2`.
-- [ ] **Step 2:** `uv run pytest tests/test_auth.py tests/test_migrations.py -v` → FAIL.
-- [ ] **Step 3:** Implement models, security, deps, router; Alembic migration `0001_users` (autogenerate, review); register router.
-- [ ] **Step 4:** `uv run pytest -v` → PASS; ruff clean.
-- [ ] **Step 5: Commit** `feat(auth): signup, login, logout, session cookie`
+- [x] **Step 2:** `uv run pytest tests/test_auth.py tests/test_migrations.py -v` → FAIL.
+- [x] **Step 3:** Implement models, security, deps, router; Alembic migration `0001_users` (autogenerate, review); register router.
+- [x] **Step 4:** `uv run pytest -v` → PASS; ruff clean.
+- [x] **Step 5: Commit** `feat(auth): signup, login, logout, session cookie`
 
 ### Task 5: Auth frontend
 

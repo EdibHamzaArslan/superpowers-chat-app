@@ -48,3 +48,30 @@ async def client(engine, session):
     app.dependency_overrides[get_session] = override
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
         yield c
+
+
+@pytest.fixture
+async def auth_client(engine, session):
+    """Factory: `await auth_client("alice")` signs up and returns a logged-in client.
+
+    Each call gets its own client (own cookie jar) on one shared app, so several users
+    can be logged in at once.
+    """
+    app = create_app()
+
+    async def override():
+        yield session
+
+    app.dependency_overrides[get_session] = override
+    clients: list[AsyncClient] = []
+
+    async def make(username: str = "alice") -> AsyncClient:
+        c = AsyncClient(transport=ASGITransport(app=app), base_url="http://test")
+        clients.append(c)
+        r = await c.post("/api/auth/signup", json={"username": username, "password": "password123"})
+        assert r.status_code == 201, r.text
+        return c
+
+    yield make
+    for c in clients:
+        await c.aclose()
