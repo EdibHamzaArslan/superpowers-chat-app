@@ -35,6 +35,9 @@
 - History budget: `CONTEXT_CHAR_BUDGET=24000` characters (≈ chars/4 tokens).
 - Web served on `WEB_PORT` (default 8080). Postgres exposed to the host only on `127.0.0.1:${DB_PORT:-5433}` for tests.
 - Lint must pass: `ruff check` + `ruff format --check` (backend), `npm run lint` (frontend).
+- Settings refuse to start with weak secrets: `SECRET_KEY` ≥ 32 chars, `ENCRYPTION_KEY` a valid Fernet key (in place since M1). Test config in `backend/tests/conftest.py` already satisfies this; don't weaken it.
+- nginx resolves `api` at request time (`resolver 127.0.0.11 valid=10s; set $api_upstream http://api:8000; proxy_pass $api_upstream;`). Keep that form when editing `frontend/nginx.conf`.
+- Alembic migrations are the source of truth for the production schema. Tests build the schema with `create_all`, so `tests/test_migrations.py` (Task 4) must stay green: every migration must apply to an empty database and match the models.
 
 ## Review Focus
 
@@ -150,8 +153,8 @@ Deliverable: users can sign up, log in, log out; unauthenticated users are redir
 ### Task 4: Auth backend
 
 **Files:**
-- Create: `backend/app/auth/{__init__,models,security,deps,schemas,router}.py`, `backend/alembic/versions/0001_users.py`, `backend/tests/test_auth.py`
-- Modify: `backend/app/main.py`, `backend/app/models.py`, `backend/pyproject.toml` (argon2-cffi, pyjwt)
+- Create: `backend/app/auth/{__init__,models,security,deps,schemas,router}.py`, `backend/alembic/versions/0001_users.py`, `backend/tests/test_auth.py`, `backend/tests/test_migrations.py`
+- Modify: `backend/app/main.py`, `backend/app/models.py`, `backend/pyproject.toml` (argon2-cffi, pyjwt; FastAPI bump, see Step 0), `backend/uv.lock`
 
 **Interfaces:**
 - Produces: `User` model (`id: int`, `username: str` unique, `password_hash: str`, `created_at`).
@@ -160,7 +163,13 @@ Deliverable: users can sign up, log in, log out; unauthenticated users are redir
 - Produces endpoints: `POST /api/auth/signup {username, password}` → 201 `{id, username}` + cookie; 409 `{"detail":"Username taken"}`; 422 on invalid username/short password. `POST /api/auth/login` → 200 `{id, username}` + cookie; 401 `{"detail":"Invalid username or password"}`. `POST /api/auth/logout` → 204, cookie cleared. `GET /api/auth/me` → 200 `{id, username}` or 401.
 - Produces (tests): fixture `auth_client(username="alice")` factory returning a logged-in AsyncClient; used by every later backend test.
 
-- [ ] **Step 1: Write the failing tests** in `test_auth.py`:
+- [ ] **Step 0: Bump FastAPI.** M1 locked `fastapi==0.115.6`, which pulls `starlette==0.41.3`. That is older than the fixes for published Starlette advisories on multipart uploads (fixed in 0.47.2) and `Range` headers (fixed in 0.49.1). Pin `fastapi` to the current stable release, which must resolve to `starlette>=0.49.1`. Check the FastAPI and Starlette GitHub security advisories at bump time and note the chosen versions in a `pyproject.toml` comment. Run `uv lock`, then `uv run pytest -v` → still PASS. Commit `chore(backend): bump fastapi/starlette for security fixes`.
+- [ ] **Step 1: Write the failing tests** in `test_auth.py` and `test_migrations.py`:
+  - `test_migrations.py::test_upgrade_head_on_empty_db_matches_models`:
+    - (Re)create an empty database `chat_migrate_test` on the test server. Use an AUTOCOMMIT connection: `DROP DATABASE IF EXISTS … WITH (FORCE)`, then `CREATE DATABASE`.
+    - Run `sys.executable -m alembic upgrade head`, then `-m alembic check`, as subprocesses with `cwd=backend/` and `DATABASE_URL` pointing at the new database. Both exit 0. `alembic check` fails if the models and migrations have drifted.
+    - Then `-m alembic downgrade base` exits 0. Drop the database at the end.
+    - This test fails today because there is no migration for `User` yet.
   - `test_signup_sets_cookie_and_me_works` — signup `Alice`/`password123` → 201, body username `alice`; `GET /me` with same client → 200 `alice`.
   - `test_signup_duplicate_case_insensitive_409` — `alice` then `ALICE` → 409.
   - `test_signup_short_password_422` — password `short` → 422.
@@ -169,7 +178,7 @@ Deliverable: users can sign up, log in, log out; unauthenticated users are redir
   - `test_logout_clears_session` — after logout, `/me` → 401.
   - `test_tampered_or_expired_token_401` — cookie `session=garbage` → 401; token made with `exp` in the past → 401.
   - `test_password_not_stored_plain` — `users.password_hash` != password and starts with `$argon2`.
-- [ ] **Step 2:** `uv run pytest tests/test_auth.py -v` → FAIL.
+- [ ] **Step 2:** `uv run pytest tests/test_auth.py tests/test_migrations.py -v` → FAIL.
 - [ ] **Step 3:** Implement models, security, deps, router; Alembic migration `0001_users` (autogenerate, review); register router.
 - [ ] **Step 4:** `uv run pytest -v` → PASS; ruff clean.
 - [ ] **Step 5: Commit** `feat(auth): signup, login, logout, session cookie`
@@ -306,7 +315,11 @@ Deliverable: chats in a sidebar, streamed answers rendered as Markdown, model sw
 
 **Files:**
 - Create: `frontend/src/api/{sse,stream}.ts`, `frontend/src/chat/{ChatPage,Sidebar,ChatHeader,ModelPicker,MessageList,MessageView,Composer}.tsx`, tests `frontend/src/api/sse.test.ts`, `frontend/src/api/stream.test.ts`, `frontend/src/chat/ModelPicker.test.tsx`, `frontend/src/chat/MessageView.test.tsx`
-- Modify: `frontend/src/App.tsx` (routes `/` → ChatPage empty state, `/c/:chatId` → ChatPage), `frontend/src/api/types.ts`, `frontend/package.json` (react-markdown, remark-gfm, a syntax highlighter e.g. rehype-highlight)
+- Modify: `frontend/src/App.tsx` (routes `/` → ChatPage empty state, `/c/:chatId` → ChatPage), `frontend/src/api/types.ts`, `frontend/package.json` (react-markdown, remark-gfm, a syntax highlighter e.g. rehype-highlight), `frontend/nginx.conf`
+- `nginx.conf` changes, in `location /api/` (keep the request-time `resolver` / `$api_upstream` form):
+  - Add `proxy_http_version 1.1;` and `proxy_set_header Connection "";` so SSE runs over a persistent HTTP/1.1 upstream.
+  - Replace `proxy_set_header Host $host;` with `proxy_set_header Host $http_host;` so redirects keep the port.
+  - Add `X-Forwarded-For $proxy_add_x_forwarded_for`, `X-Forwarded-Proto $scheme`, and `X-Real-IP $remote_addr`.
 
 **Interfaces:**
 - Produces: `parseSSE(buffer: string): { events: {event: string; data: unknown}[]; rest: string }` — pure; handles events split across chunks and `\r\n`.
@@ -344,7 +357,12 @@ Deliverable: upload PDF/DOCX/TXT/MD or add a URL to a chat; status shown; answer
 
 **Files:**
 - Create: `backend/app/rag/{models,fetch,ingest,retrieve,schemas,router}.py`, `backend/alembic/versions/0004_documents_chunks.py`, `backend/tests/test_fetch.py`, `backend/tests/test_documents.py`, `backend/tests/test_retrieve.py`
-- Modify: `backend/app/chats/streaming.py` (`gather_context`), `backend/app/chats/router.py` (`documents` in chat detail), `backend/app/main.py` (startup hook), `backend/app/models.py`, `backend/pyproject.toml` (httpx, trafilatura, python-multipart)
+- Modify: `backend/app/chats/streaming.py` (`gather_context`), `backend/app/chats/router.py` (`documents` in chat detail), `backend/app/main.py` (startup via a FastAPI `lifespan` in `create_app()`), `backend/app/models.py`, `backend/alembic/script.py.mako`, `backend/pyproject.toml` (httpx, trafilatura, python-multipart; dev: asgi-lifespan)
+- Migration notes:
+  - Add `import pgvector.sqlalchemy` to `script.py.mako`. Without it, autogenerated `Vector` columns raise `NameError`.
+  - `0004_documents_chunks` must begin `upgrade()` with `op.execute("CREATE EXTENSION IF NOT EXISTS vector")`. `db/init/01-init.sql` only runs on a fresh volume, so it can't be relied on.
+  - `downgrade()` drops the tables but leaves the extension.
+  - `test_migrations.py` (Task 4) must pass with the new migration.
 
 **Interfaces:**
 - Consumes: Task 12 functions; `get_owned_chat`, `ContextChunk` (Task 9); `gather_context` call site (Task 10).
@@ -356,7 +374,10 @@ Deliverable: upload PDF/DOCX/TXT/MD or add a URL to a chat; status shown; answer
 
 - [ ] **Step 1: Write the failing tests:**
   - `test_fetch.py`: `test_private_hosts_blocked` parametrized `127.0.0.1`, `localhost`, `10.0.0.5`, `169.254.169.254`, `::1`, `db` (monkeypatch resolver to `172.18.0.2`) → `is_public_address` false; `test_redirect_to_private_blocked` (httpx MockTransport: public → 302 to `http://127.0.0.1/` → `FetchError("URL not allowed")`); `test_non_http_scheme_blocked` (`file:///etc/passwd`); `test_oversized_response_aborted`; `test_extracts_text_and_title`.
-  - `test_documents.py` (FakeEmbedder; BackgroundTasks run inline in tests): `test_upload_txt_becomes_ready_with_chunks`; `test_upload_unsupported_415`; `test_upload_too_large_413` (patch `max_upload_mb=1`); `test_scanned_pdf_failed_with_reason`; `test_url_document_failed_when_private`; `test_delete_document_removes_chunks`; `test_documents_other_user_404` (upload/list/delete/chunk as bob → 404); `test_mark_interrupted_on_startup`; `test_chat_detail_includes_documents`.
+  - `test_documents.py` (FakeEmbedder; BackgroundTasks run inline in tests): `test_upload_txt_becomes_ready_with_chunks`; `test_upload_unsupported_415`; `test_upload_too_large_413` (patch `max_upload_mb=1`); `test_scanned_pdf_failed_with_reason`; `test_url_document_failed_when_private`; `test_delete_document_removes_chunks`; `test_documents_other_user_404` (upload/list/delete/chunk as bob → 404); `test_chat_detail_includes_documents`.
+  - The startup hook can't be tested through the `client` fixture, because `httpx.ASGITransport` never runs the app's lifespan. Use two tests:
+    - `test_mark_interrupted_marks_processing_failed`: call `mark_interrupted()` directly. Documents that were `processing` become `failed` with the exact error text; `ready` documents are untouched.
+    - `test_lifespan_runs_mark_interrupted`: insert a `processing` document, then `async with LifespanManager(create_app()):` (from asgi-lifespan). On exit the document is `failed`.
   - `test_retrieve.py`: `test_retrieve_returns_relevant_chunk_first` (two docs, query matches doc B's phrase → first result from B); `test_retrieve_ignores_other_chats_and_unready_docs`; `test_stream_with_documents_emits_citations` (chat with ready doc → first SSE event `citations` with label `"sample.pdf p.2"`, `stream_chat` received a system message containing `"[1] sample.pdf p.2"`, assistant message `citations` persisted); `test_stream_without_documents_no_citations_event`.
 - [ ] **Step 2:** FAIL → **Step 3:** implement + migration → **Step 4:** `uv run pytest -v` PASS.
 - [ ] **Step 5: Commit** `feat(rag): document upload, URL ingest, retrieval with citations`
@@ -376,3 +397,18 @@ Deliverable: upload PDF/DOCX/TXT/MD or add a URL to a chat; status shown; answer
 - [ ] **Step 5: Verify end to end** with `docker compose up --build -d` and zero keys (Ollama): sign up two users; as alice upload `backend/tests/fixtures/sample.pdf` → ✓ ready; ask about a page-2 fact → answer cites `[1] sample.pdf p.2`, chip opens the passage; upload `scanned.pdf` → ⚠ with the OCR message; add URL `http://localhost:8080` → ⚠ "URL not allowed"; add a public article URL → ✓; as bob, alice's chat URL `/c/<id>` shows "not found". `docker compose restart api` while a large upload is processing → document ends ⚠ "Interrupted by a restart, please re-upload". If you have a real key, switch to that provider mid-chat and confirm the answer still cites documents.
 - [ ] **Step 6:** README: features, using documents, provider key setup links, troubleshooting (Ollama still downloading, GPU override, port conflicts).
 - [ ] **Step 7: Commit** `feat(frontend): documents bar and citations`; push, PR "M5: Documents (RAG)", STATUS.md → all milestones done, **stop**.
+
+---
+
+## Plan revisions
+
+- **2026-11-29 (planning, after M1 / PR #2):**
+  - **Accepted M1 deviations, now recorded as constraints:**
+    - nginx resolves `api` at request time.
+    - `ollama-init` pulls the model only if it's missing (spec §5).
+    - Settings refuse weak `SECRET_KEY` / `ENCRYPTION_KEY`.
+  - **Added from the M1 final review:**
+    - Task 4: FastAPI/Starlette security bump (Step 0), and a migration test that applies migrations to an empty database and checks they match the models.
+    - Task 11: nginx `proxy_http_version 1.1`, `$http_host`, `X-Forwarded-*`.
+    - Task 13: `pgvector` import in `script.py.mako`, `CREATE EXTENSION` inside migration 0004, and a direct test plus a lifespan test for `mark_interrupted`.
+  - **Left as is (minor):** the stock Vite favicon, `App.test` text query, ESLint covering only ts/tsx, a brief 502 while `api` migrates on boot, and the traceback shown on weak-secret startup.
