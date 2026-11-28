@@ -99,13 +99,13 @@ Deliverable: `docker compose up --build` starts db, api, web, ollama, ollama-ini
 - Produces: `create_app() -> FastAPI`; `GET /api/health` → `200 {"status": "ok"}`.
 - Produces (tests): fixtures `client` (httpx.AsyncClient on ASGITransport, `get_session` overridden to the test DB) and `session`; tables created from `Base.metadata` once per test session, every table truncated between tests. Test DB from env `TEST_DATABASE_URL`, default `postgresql+asyncpg://chat:chat@localhost:5433/chat_test`.
 
-- [ ] **Step 1:** Install uv if missing (`curl -LsSf https://astral.sh/uv/install.sh | sh`). Create `backend/pyproject.toml` (deps: fastapi, uvicorn[standard], sqlalchemy[asyncio], asyncpg, alembic, pgvector, pydantic-settings; dev: pytest, pytest-asyncio, httpx, ruff). `asyncio_mode = "auto"`.
-- [ ] **Step 2:** `db/init/01-init.sql`: `CREATE DATABASE chat_test;` then `CREATE EXTENSION IF NOT EXISTS vector;` in both `chat` and `chat_test` (`\c` between). `docker-compose.yml` with `db` service: `pgvector/pgvector:pg16`, env from `.env`, volume `pgdata`, mount `./db/init`, ports `127.0.0.1:${DB_PORT:-5433}:5432`, healthcheck `pg_isready`.
-- [ ] **Step 3: Write the failing test** `tests/test_health.py::test_health` — `GET /api/health` → 200, `{"status": "ok"}`.
-- [ ] **Step 4:** `docker compose up -d db && cd backend && uv run pytest -v` → FAIL (app missing).
-- [ ] **Step 5:** Implement `config.py`, `db.py`, `main.py`, `models.py` (empty import hub for now), conftest fixtures; init async Alembic (`alembic init -t async alembic`), `env.py` reads `get_settings().database_url` and `Base.metadata` from `app.models`.
-- [ ] **Step 6:** `uv run pytest -v` → PASS; `uv run ruff check . && uv run ruff format --check .` → clean.
-- [ ] **Step 7: Commit** `feat(backend): FastAPI skeleton, settings, db, test harness`
+- [x] **Step 1:** Install uv if missing (`curl -LsSf https://astral.sh/uv/install.sh | sh`). Create `backend/pyproject.toml` (deps: fastapi, uvicorn[standard], sqlalchemy[asyncio], asyncpg, alembic, pgvector, pydantic-settings; dev: pytest, pytest-asyncio, httpx, ruff). `asyncio_mode = "auto"`.
+- [x] **Step 2:** `db/init/01-init.sql`: `CREATE DATABASE chat_test;` then `CREATE EXTENSION IF NOT EXISTS vector;` in both `chat` and `chat_test` (`\c` between). `docker-compose.yml` with `db` service: `pgvector/pgvector:pg16`, env from `.env`, volume `pgdata`, mount `./db/init`, ports `127.0.0.1:${DB_PORT:-5433}:5432`, healthcheck `pg_isready`.
+- [x] **Step 3: Write the failing test** `tests/test_health.py::test_health` — `GET /api/health` → 200, `{"status": "ok"}`.
+- [x] **Step 4:** `docker compose up -d db && cd backend && uv run pytest -v` → FAIL (app missing).
+- [x] **Step 5:** Implement `config.py`, `db.py`, `main.py`, `models.py` (empty import hub for now), conftest fixtures; init async Alembic (`alembic init -t async alembic`), `env.py` reads `get_settings().database_url` and `Base.metadata` from `app.models`.
+- [x] **Step 6:** `uv run pytest -v` → PASS; `uv run ruff check . && uv run ruff format --check .` → clean.
+- [x] **Step 7: Commit** `feat(backend): FastAPI skeleton, settings, db, test harness`
 
 ### Task 2: Frontend skeleton + web container
 
@@ -116,12 +116,12 @@ Deliverable: `docker compose up --build` starts db, api, web, ollama, ollama-ini
 - Produces: npm scripts `dev`, `build`, `lint`, `test` (`vitest run`). Vite dev server proxies `/api` → `http://localhost:8000`.
 - Produces: `nginx.conf`: SPA fallback `try_files $uri /index.html`; `location /api/ { proxy_pass http://api:8000; proxy_buffering off; proxy_cache off; proxy_read_timeout 300s; client_max_body_size 25m; proxy_set_header Host $host; }`.
 
-- [ ] **Step 1: Write the failing test** `App.test.tsx`: renders `<App />` at `/` inside a MemoryRouter + QueryClientProvider and finds text `AI Chat`.
-- [ ] **Step 2:** `npm test` → FAIL.
-- [ ] **Step 3:** Implement `App.tsx` with routes `/` (placeholder heading "AI Chat"); Tailwind wired in `index.css`.
-- [ ] **Step 4:** `npm test && npm run lint && npm run build` → all pass.
-- [ ] **Step 5:** `frontend/Dockerfile`: stage 1 `node:22-alpine` `npm ci && npm run build`; stage 2 `nginx:alpine` copies `dist/` and `nginx.conf`.
-- [ ] **Step 6: Commit** `feat(frontend): Vite React TS skeleton and nginx image`
+- [x] **Step 1: Write the failing test** `App.test.tsx`: renders `<App />` at `/` inside a MemoryRouter + QueryClientProvider and finds text `AI Chat`.
+- [x] **Step 2:** `npm test` → FAIL.
+- [x] **Step 3:** Implement `App.tsx` with routes `/` (placeholder heading "AI Chat"); Tailwind wired in `index.css`.
+- [x] **Step 4:** `npm test && npm run lint && npm run build` → all pass.
+- [x] **Step 5:** `frontend/Dockerfile`: stage 1 `node:22-alpine` `npm ci && npm run build`; stage 2 `nginx:alpine` copies `dist/` and `nginx.conf`.
+- [x] **Step 6: Commit** `feat(frontend): Vite React TS skeleton and nginx image`
 
 ### Task 3: Full compose stack, CI, README quickstart
 
@@ -135,11 +135,11 @@ Deliverable: `docker compose up --build` starts db, api, web, ollama, ollama-ini
 - `.env.example` keys: `POSTGRES_USER=chat`, `POSTGRES_PASSWORD=chat`, `POSTGRES_DB=chat`, `DATABASE_URL=postgresql+asyncpg://chat:chat@db:5432/chat`, `SECRET_KEY=`, `ENCRYPTION_KEY=`, `COOKIE_SECURE=false`, `OLLAMA_BASE_URL=http://ollama:11434`, `OLLAMA_DEFAULT_MODEL=llama3.2:3b`, `WEB_PORT=8080`, `DB_PORT=5433`, with comments showing how to generate `SECRET_KEY` (`python -c "import secrets;print(secrets.token_urlsafe(48))"`) and `ENCRYPTION_KEY` (`python -c "from cryptography.fernet import Fernet;print(Fernet.generate_key().decode())"`).
 - CI `ci.yml` on `pull_request` + push to main: job `backend` (service `pgvector/pgvector:pg16` on 5433 with `chat_test` DB + vector extension created in a setup step; `uv sync`, ruff check, ruff format --check, pytest), job `frontend` (`npm ci`, lint, test, build).
 
-- [ ] **Step 1:** Write Dockerfiles, compose, gpu override, `.env.example`.
-- [ ] **Step 2: Verify** `cp .env.example .env` (fill keys), `docker compose up --build -d`; `curl -s localhost:8080/api/health` → `{"status":"ok"}`; `curl -s localhost:8080/` → HTML containing the Vite root; `docker compose logs ollama-init` ends with a successful pull and the container exited 0; `docker compose exec ollama ollama list` lists `llama3.2:3b`.
-- [ ] **Step 3:** README: prerequisites, quickstart (`cp .env.example .env`, generate keys, `docker compose up --build`), GPU variant command, how to pull more Ollama models, how to run tests locally (`docker compose up -d db`, `cd backend && uv run pytest`, `cd frontend && npm test`).
-- [ ] **Step 4: Commit** `feat: docker compose stack, CI, README quickstart`
-- [ ] **Step 5:** Push branch, `gh pr create --base main --title "M1: Foundation" --body ...` (body: what's in it + how to verify), update STATUS.md, commit + push, **stop**.
+- [x] **Step 1:** Write Dockerfiles, compose, gpu override, `.env.example`.
+- [x] **Step 2: Verify** `cp .env.example .env` (fill keys), `docker compose up --build -d`; `curl -s localhost:8080/api/health` → `{"status":"ok"}`; `curl -s localhost:8080/` → HTML containing the Vite root; `docker compose logs ollama-init` ends with a successful pull and the container exited 0; `docker compose exec ollama ollama list` lists `llama3.2:3b`.
+- [x] **Step 3:** README: prerequisites, quickstart (`cp .env.example .env`, generate keys, `docker compose up --build`), GPU variant command, how to pull more Ollama models, how to run tests locally (`docker compose up -d db`, `cd backend && uv run pytest`, `cd frontend && npm test`).
+- [x] **Step 4: Commit** `feat: docker compose stack, CI, README quickstart`
+- [x] **Step 5:** Push branch, `gh pr create --base main --title "M1: Foundation" --body ...` (body: what's in it + how to verify), update STATUS.md, commit + push, **stop**.
 
 ---
 
