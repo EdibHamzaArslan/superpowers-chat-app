@@ -135,10 +135,10 @@ Deliverable: `docker compose up --build` starts db, api, web, ollama, ollama-ini
 - `.env.example` keys: `POSTGRES_USER=chat`, `POSTGRES_PASSWORD=chat`, `POSTGRES_DB=chat`, `DATABASE_URL=postgresql+asyncpg://chat:chat@db:5432/chat`, `SECRET_KEY=`, `ENCRYPTION_KEY=`, `COOKIE_SECURE=false`, `OLLAMA_BASE_URL=http://ollama:11434`, `OLLAMA_DEFAULT_MODEL=llama3.2:3b`, `WEB_PORT=8080`, `DB_PORT=5433`, with comments showing how to generate `SECRET_KEY` (`python -c "import secrets;print(secrets.token_urlsafe(48))"`) and `ENCRYPTION_KEY` (`python -c "from cryptography.fernet import Fernet;print(Fernet.generate_key().decode())"`).
 - CI `ci.yml` on `pull_request` + push to main: job `backend` (service `pgvector/pgvector:pg16` on 5433 with `chat_test` DB + vector extension created in a setup step; `uv sync`, ruff check, ruff format --check, pytest), job `frontend` (`npm ci`, lint, test, build).
 
-- [ ] **Step 1:** Write Dockerfiles, compose, gpu override, `.env.example`.
-- [ ] **Step 2: Verify** `cp .env.example .env` (fill keys), `docker compose up --build -d`; `curl -s localhost:8080/api/health` → `{"status":"ok"}`; `curl -s localhost:8080/` → HTML containing the Vite root; `docker compose logs ollama-init` ends with a successful pull and the container exited 0; `docker compose exec ollama ollama list` lists `llama3.2:3b`.
-- [ ] **Step 3:** README: prerequisites, quickstart (`cp .env.example .env`, generate keys, `docker compose up --build`), GPU variant command, how to pull more Ollama models, how to run tests locally (`docker compose up -d db`, `cd backend && uv run pytest`, `cd frontend && npm test`).
-- [ ] **Step 4: Commit** `feat: docker compose stack, CI, README quickstart`
+- [x] **Step 1:** Write Dockerfiles, compose, gpu override, `.env.example`.
+- [x] **Step 2: Verify** `cp .env.example .env` (fill keys), `docker compose up --build -d`; `curl -s localhost:8080/api/health` → `{"status":"ok"}`; `curl -s localhost:8080/` → HTML containing the Vite root; `docker compose logs ollama-init` ends with a successful pull and the container exited 0; `docker compose exec ollama ollama list` lists `llama3.2:3b`.
+- [x] **Step 3:** README: prerequisites, quickstart (`cp .env.example .env`, generate keys, `docker compose up --build`), GPU variant command, how to pull more Ollama models, how to run tests locally (`docker compose up -d db`, `cd backend && uv run pytest`, `cd frontend && npm test`).
+- [x] **Step 4: Commit** `feat: docker compose stack, CI, README quickstart`
 - [ ] **Step 5:** Push branch, `gh pr create --base main --title "M1: Foundation" --body ...` (body: what's in it + how to verify), update STATUS.md, commit + push, **stop**.
 
 ---
