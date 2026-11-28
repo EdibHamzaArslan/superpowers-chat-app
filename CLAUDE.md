@@ -20,7 +20,9 @@ Context is precious. A session is either **planning** or **development**, never 
 **Development session** (implements one milestone):
 1. Read STATUS.md, then the plan's "How this plan is executed" section, then only your milestone.
 2. Start from fresh `main`: `git checkout main && git pull`, then `git checkout -b <milestone branch>`.
-3. Implement task by task with TDD; tick the plan checkboxes; commit per task.
+3. Execute with **superpowers:subagent-driven-development** (owner's choice): a fresh implementer
+   subagent per task with TDD, a fresh reviewer per task before the next starts, a whole-branch
+   review at the end. Tick the plan checkboxes; commit per task.
 4. Finish: all tests + lint pass, verification steps done, push, `gh pr create --base main`,
    update STATUS.md (milestone `IN REVIEW`, PR link), commit + push, **stop the session**.
 5. Never start the next milestone until the owner has merged the previous PR.
