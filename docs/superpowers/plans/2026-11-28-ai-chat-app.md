@@ -139,7 +139,7 @@ Deliverable: `docker compose up --build` starts db, api, web, ollama, ollama-ini
 - [x] **Step 2: Verify** `cp .env.example .env` (fill keys), `docker compose up --build -d`; `curl -s localhost:8080/api/health` → `{"status":"ok"}`; `curl -s localhost:8080/` → HTML containing the Vite root; `docker compose logs ollama-init` ends with a successful pull and the container exited 0; `docker compose exec ollama ollama list` lists `llama3.2:3b`.
 - [x] **Step 3:** README: prerequisites, quickstart (`cp .env.example .env`, generate keys, `docker compose up --build`), GPU variant command, how to pull more Ollama models, how to run tests locally (`docker compose up -d db`, `cd backend && uv run pytest`, `cd frontend && npm test`).
 - [x] **Step 4: Commit** `feat: docker compose stack, CI, README quickstart`
-- [ ] **Step 5:** Push branch, `gh pr create --base main --title "M1: Foundation" --body ...` (body: what's in it + how to verify), update STATUS.md, commit + push, **stop**.
+- [x] **Step 5:** Push branch, `gh pr create --base main --title "M1: Foundation" --body ...` (body: what's in it + how to verify), update STATUS.md, commit + push, **stop**.
 
 ---
 
