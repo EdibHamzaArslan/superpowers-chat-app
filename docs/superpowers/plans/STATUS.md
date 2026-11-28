@@ -12,6 +12,11 @@ States: `READY` (can start once the previous PR is merged) · `IN PROGRESS` · `
 | M4 Chat | `feat/m4-chat` | READY | | |
 | M5 Documents (RAG) | `feat/m5-documents` | READY | | |
 
+## Next session
+
+Development, after the M0 PR is merged. Start it with:
+> Read CLAUDE.md and docs/superpowers/plans/STATUS.md, then implement the next READY milestone.
+
 ## Open change requests
 
 None.

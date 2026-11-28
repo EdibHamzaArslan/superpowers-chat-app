@@ -85,5 +85,6 @@ Define success criteria, then loop until they're verified.
 - API keys: Fernet-encrypted at rest; responses expose only `provider`, `last4`, `updated_at`. Never log keys.
 - Tests never call real LLM providers. Mock at `app.llm.client.stream_chat` / `complete`.
 - Embeddings are always local fastembed `BAAI/bge-small-en-v1.5` (384-dim), never the chat provider.
-- LiteLLM is pinned to an exact, verified version (1.82.7 and 1.82.8 were compromised). Don't bump it casually.
+- LiteLLM is pinned to an exact version checked against LiteLLM's security advisories (known-bad
+  versions reported include 1.82.7 and 1.82.8; the list may not be complete). Don't bump it casually.
 - Streaming goes through nginx with buffering off. If tokens arrive all at once, check `nginx.conf` and `X-Accel-Buffering`.
