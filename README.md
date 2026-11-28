@@ -7,6 +7,7 @@ Work in progress. See `docs/superpowers/specs/` for the design and `docs/superpo
 ## Prerequisites
 
 - Docker with Compose v2+
+- For development: [uv](https://docs.astral.sh/uv/) and Node 22
 - Optional: [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/) to run Ollama on a GPU
 
 ## Quickstart
@@ -14,8 +15,8 @@ Work in progress. See `docs/superpowers/specs/` for the design and `docs/superpo
 ```bash
 cp .env.example .env
 # generate the two secrets and paste them into .env
-python -c "import secrets;print(secrets.token_urlsafe(48))"                                # SECRET_KEY
-python -c "from cryptography.fernet import Fernet;print(Fernet.generate_key().decode())"   # ENCRYPTION_KEY
+openssl rand -base64 48                       # SECRET_KEY
+openssl rand -base64 32 | tr '+/' '-_'        # ENCRYPTION_KEY
 docker compose up --build
 ```
 
@@ -38,14 +39,14 @@ docker compose exec ollama ollama pull <model>
 Run the tests on the host against the compose database:
 
 ```bash
-docker compose up -d db
-cd backend && uv run pytest
-cd frontend && npm test
+docker compose up -d --wait db
+( cd backend && uv run pytest )
+( cd frontend && npm ci && npm test )
 ```
 
 Lint:
 
 ```bash
-cd backend && uv run ruff check . && uv run ruff format --check .
-cd frontend && npm run lint
+( cd backend && uv run ruff check . && uv run ruff format --check . )
+( cd frontend && npm run lint )
 ```

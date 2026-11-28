@@ -45,7 +45,7 @@ services:
     command:
       - |
         until ollama list >/dev/null 2>&1; do sleep 2; done
-        ollama pull "${OLLAMA_DEFAULT_MODEL:-llama3.2:3b}"
+        ollama show "${OLLAMA_DEFAULT_MODEL:-llama3.2:3b}" >/dev/null 2>&1 || ollama pull "${OLLAMA_DEFAULT_MODEL:-llama3.2:3b}"
     depends_on:
       - ollama
 

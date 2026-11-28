@@ -1,7 +1,10 @@
 import os
 
-os.environ.setdefault("DATABASE_URL", "postgresql+asyncpg://chat:chat@localhost:5433/chat_test")
-os.environ.setdefault("SECRET_KEY", "test-secret-key")
+TEST_DATABASE_URL = os.environ.get(
+    "TEST_DATABASE_URL", "postgresql+asyncpg://chat:chat@localhost:5433/chat_test"
+)
+os.environ.setdefault("DATABASE_URL", TEST_DATABASE_URL)
+os.environ.setdefault("SECRET_KEY", "test-secret-key-0123456789-abcdefghijkl")
 os.environ.setdefault("ENCRYPTION_KEY", "q3V1o0m1H0mZ4yq8Zk5mU2o7G9n6wXb3kL1cT4eR8sA=")
 
 import pytest  # noqa: E402
@@ -13,15 +16,12 @@ from app import models  # noqa: E402, F401
 from app.db import Base, get_session  # noqa: E402
 from app.main import create_app  # noqa: E402
 
-TEST_DATABASE_URL = os.environ.get(
-    "TEST_DATABASE_URL", "postgresql+asyncpg://chat:chat@localhost:5433/chat_test"
-)
-
 
 @pytest.fixture(scope="session")
 async def engine():
     eng = create_async_engine(TEST_DATABASE_URL)
     async with eng.begin() as conn:
+        await conn.run_sync(Base.metadata.drop_all)
         await conn.run_sync(Base.metadata.create_all)
     yield eng
     await eng.dispose()
