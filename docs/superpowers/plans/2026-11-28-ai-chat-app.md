@@ -116,12 +116,12 @@ Deliverable: `docker compose up --build` starts db, api, web, ollama, ollama-ini
 - Produces: npm scripts `dev`, `build`, `lint`, `test` (`vitest run`). Vite dev server proxies `/api` → `http://localhost:8000`.
 - Produces: `nginx.conf`: SPA fallback `try_files $uri /index.html`; `location /api/ { proxy_pass http://api:8000; proxy_buffering off; proxy_cache off; proxy_read_timeout 300s; client_max_body_size 25m; proxy_set_header Host $host; }`.
 
-- [ ] **Step 1: Write the failing test** `App.test.tsx`: renders `<App />` at `/` inside a MemoryRouter + QueryClientProvider and finds text `AI Chat`.
-- [ ] **Step 2:** `npm test` → FAIL.
-- [ ] **Step 3:** Implement `App.tsx` with routes `/` (placeholder heading "AI Chat"); Tailwind wired in `index.css`.
-- [ ] **Step 4:** `npm test && npm run lint && npm run build` → all pass.
-- [ ] **Step 5:** `frontend/Dockerfile`: stage 1 `node:22-alpine` `npm ci && npm run build`; stage 2 `nginx:alpine` copies `dist/` and `nginx.conf`.
-- [ ] **Step 6: Commit** `feat(frontend): Vite React TS skeleton and nginx image`
+- [x] **Step 1: Write the failing test** `App.test.tsx`: renders `<App />` at `/` inside a MemoryRouter + QueryClientProvider and finds text `AI Chat`.
+- [x] **Step 2:** `npm test` → FAIL.
+- [x] **Step 3:** Implement `App.tsx` with routes `/` (placeholder heading "AI Chat"); Tailwind wired in `index.css`.
+- [x] **Step 4:** `npm test && npm run lint && npm run build` → all pass.
+- [x] **Step 5:** `frontend/Dockerfile`: stage 1 `node:22-alpine` `npm ci && npm run build`; stage 2 `nginx:alpine` copies `dist/` and `nginx.conf`.
+- [x] **Step 6: Commit** `feat(frontend): Vite React TS skeleton and nginx image`
 
 ### Task 3: Full compose stack, CI, README quickstart
 
