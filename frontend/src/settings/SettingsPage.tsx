@@ -120,7 +120,11 @@ function KeyRow({
 }
 
 export default function SettingsPage() {
-  const { data: keys } = useQuery({
+  const {
+    data: keys,
+    isPending,
+    error,
+  } = useQuery({
     queryKey: ['keys'],
     queryFn: () => apiFetch<KeyInfo[]>('/api/keys'),
   })
@@ -132,20 +136,28 @@ export default function SettingsPage() {
       </Link>
       <h1 className="text-2xl font-bold">Settings</h1>
       <h2 className="font-semibold">API keys</h2>
-      <ul className="divide-y">
-        {PROVIDERS.map((p) => (
-          <KeyRow
-            key={p.id}
-            provider={p.id}
-            name={p.name}
-            info={keys?.find((k) => k.provider === p.id)}
-          />
-        ))}
-        <li className="flex gap-2 py-3">
-          <span className="w-32 font-medium">Ollama</span>
-          <span className="text-sm text-gray-600">Local, no key needed</span>
-        </li>
-      </ul>
+      {isPending ? (
+        <p>Loading…</p>
+      ) : error ? (
+        <p role="alert" className="text-sm text-red-600">
+          {errorText(error)}
+        </p>
+      ) : (
+        <ul className="divide-y">
+          {PROVIDERS.map((p) => (
+            <KeyRow
+              key={p.id}
+              provider={p.id}
+              name={p.name}
+              info={keys.find((k) => k.provider === p.id)}
+            />
+          ))}
+          <li className="flex gap-2 py-3">
+            <span className="w-32 font-medium">Ollama</span>
+            <span className="text-sm text-gray-600">Local, no key needed</span>
+          </li>
+        </ul>
+      )}
     </main>
   )
 }

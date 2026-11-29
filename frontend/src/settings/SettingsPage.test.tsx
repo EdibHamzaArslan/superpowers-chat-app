@@ -67,6 +67,24 @@ describe('SettingsPage', () => {
   })
 })
 
+describe('SettingsPage load failure', () => {
+  it('shows an error instead of "Not set" when keys fail to load', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (path: string) =>
+        path === '/api/auth/me'
+          ? json(200, { id: 1, username: 'alice' })
+          : json(500, { detail: 'Server exploded' }),
+      ),
+    )
+    renderSettings()
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Server exploded',
+    )
+    expect(screen.queryByText('Not set')).not.toBeInTheDocument()
+  })
+})
+
 describe('logout', () => {
   it('drops cached keys', async () => {
     let loggedOut = false

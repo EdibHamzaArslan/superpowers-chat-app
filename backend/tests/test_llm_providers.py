@@ -136,3 +136,52 @@ async def test_ollama_models_empty_on_error(monkeypatch):
 
     monkeypatch.setattr(catalog, "get_settings", lambda: S())
     assert await ollama_models() == []
+
+
+async def test_stream_chat_closes_underlying_stream_on_early_exit(monkeypatch):
+    closed = []
+
+    class FakeStream:
+        def __aiter__(self):
+            return self._gen()
+
+        async def _gen(self):
+            yield _chunk("a")
+            yield _chunk("b")
+
+        async def aclose(self):
+            closed.append(True)
+
+    async def fake(**kwargs):
+        return FakeStream()
+
+    monkeypatch.setattr(litellm, "acompletion", fake)
+    gen = stream_chat(Provider.groq, "m", [], "k")
+    assert await gen.__anext__() == "a"
+    await gen.aclose()
+    assert closed == [True]
+
+
+SECRET = "sk-secret-1234567890"
+
+
+async def test_complete_redacts_key_in_generic_error(monkeypatch):
+    async def boom(**kwargs):
+        raise litellm.APIError(500, f"bad header Bearer {SECRET} rejected", "openai", "m")
+
+    monkeypatch.setattr(litellm, "acompletion", boom)
+    with pytest.raises(LLMError) as e:
+        await complete(Provider.openai, "m", [], SECRET)
+    assert SECRET not in e.value.message
+    assert "****" in e.value.message
+
+
+async def test_stream_chat_redacts_key_straddling_truncation(monkeypatch):
+    async def boom(**kwargs):
+        raise litellm.APIError(500, "x" * 175 + SECRET, "groq", "m")
+
+    monkeypatch.setattr(litellm, "acompletion", boom)
+    with pytest.raises(LLMError) as e:
+        async for _ in stream_chat(Provider.groq, "m", [], SECRET):
+            pass
+    assert SECRET[:6] not in e.value.message

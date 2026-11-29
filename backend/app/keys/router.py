@@ -1,3 +1,5 @@
+import asyncio
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -13,6 +15,8 @@ from app.llm.catalog import CURATED_MODELS
 from app.llm.providers import KEYED_PROVIDERS, Provider
 
 router = APIRouter(prefix="/api/keys", tags=["keys"])
+
+TEST_TIMEOUT_S = 15
 
 
 def keyed_provider(provider: Provider) -> Provider:
@@ -63,13 +67,18 @@ async def test_key(
     record: ApiKey = Depends(_owned_record),
 ) -> KeyTestOut:
     try:
-        await llm_client.complete(
-            provider,
-            CURATED_MODELS[provider][0],
-            [{"role": "user", "content": "ping"}],
-            decrypt(record.encrypted_key),
-            max_tokens=1,
+        await asyncio.wait_for(
+            llm_client.complete(
+                provider,
+                CURATED_MODELS[provider][0],
+                [{"role": "user", "content": "ping"}],
+                decrypt(record.encrypted_key),
+                max_tokens=1,
+            ),
+            timeout=TEST_TIMEOUT_S,
         )
+    except TimeoutError:
+        return KeyTestOut(ok=False, error=f"{provider.value} did not respond in time")
     except llm_client.LLMError as e:
         return KeyTestOut(ok=False, error=e.message)
     return KeyTestOut(ok=True)

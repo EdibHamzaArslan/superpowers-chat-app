@@ -1,8 +1,13 @@
+import asyncio
+
 import pytest
 from sqlalchemy import text
 
+from app.keys import router as keys_router
 from app.keys.crypto import decrypt
+from app.keys.service import get_api_key
 from app.llm import client as llm_client
+from app.llm.providers import Provider
 
 KEY = "sk-test-1234567890abcd"
 
@@ -108,3 +113,29 @@ async def test_test_endpoint_reports_llm_error(auth_client, monkeypatch):
 async def test_test_endpoint_without_key_404(auth_client):
     c = await auth_client("alice")
     assert (await c.post("/api/keys/openai/test")).status_code == 404
+
+
+async def test_oversized_key_rejected_422(auth_client):
+    c = await auth_client("alice")
+    assert (await c.put("/api/keys/openai", json={"key": "k" * 513})).status_code == 422
+
+
+async def test_test_endpoint_times_out(auth_client, monkeypatch):
+    async def slow(*args, **kwargs):
+        await asyncio.sleep(5)
+
+    monkeypatch.setattr(llm_client, "complete", slow)
+    monkeypatch.setattr(keys_router, "TEST_TIMEOUT_S", 0.05)
+    c = await auth_client("alice")
+    await c.put("/api/keys/groq", json={"key": KEY})
+    r = await c.post("/api/keys/groq/test")
+    assert r.json() == {"ok": False, "error": "groq did not respond in time"}
+
+
+async def test_get_api_key_contract(auth_client, session):
+    c = await auth_client("alice")
+    user_id = (await session.execute(text("SELECT id FROM users"))).scalar_one()
+    assert await get_api_key(session, user_id, Provider.openai) is None
+    assert await get_api_key(session, user_id, Provider.ollama) is None
+    await c.put("/api/keys/openai", json={"key": KEY})
+    assert await get_api_key(session, user_id, Provider.openai) == KEY

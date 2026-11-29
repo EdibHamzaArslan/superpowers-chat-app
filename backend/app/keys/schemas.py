@@ -7,7 +7,7 @@ from app.llm.providers import Provider
 
 
 class KeyIn(BaseModel):
-    key: Annotated[str, StringConstraints(strip_whitespace=True, min_length=8)]
+    key: Annotated[str, StringConstraints(strip_whitespace=True, min_length=8, max_length=512)]
 
 
 class KeyOut(BaseModel):
