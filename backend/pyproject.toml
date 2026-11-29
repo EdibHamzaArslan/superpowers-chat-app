@@ -4,10 +4,8 @@ version = "0.1.0"
 requires-python = ">=3.12,<3.13"
 # Security pins (GitHub advisories checked 2026-11-29): fastapi 0.165.0 (latest stable) requires starlette>=1.6.0;
 # uv.lock resolves starlette 1.10.0, above the fix for every published Starlette advisory (latest: 1.3.1).
-# litellm 1.95.1 (GitHub advisories checked 2026-11-29): newest release that resolves with the pinned
-# pydantic-settings 2.7.0 (1.96.0+ need >=2.14.1). Not 1.82.7/1.82.8. Advisories for later fixes
-# (<1.111.0 etc.) affect only the litellm proxy server (auth/SSO/keys/MCP), which this app does not
-# run; we use only the SDK (acompletion). Fixes for SDK-relevant GHSA-3cv6-jpf6-8222 are in 1.95.1.
+# litellm 1.111.1 (GitHub advisories checked 2026-11-29): latest release with no open advisory; not
+# 1.82.7/1.82.8. pydantic-settings raised to 2.14.1 because litellm >=1.96 requires it.
 dependencies = [
     "alembic==1.14.0",
     "argon2-cffi==25.1.0",
@@ -16,10 +14,10 @@ dependencies = [
     "httpx==0.28.1",
     "pgvector==0.3.6",
     "pyjwt==2.15.1",
-    "pydantic-settings==2.7.0",
+    "pydantic-settings==2.14.1",
     "sqlalchemy[asyncio]==2.0.36",
     "uvicorn[standard]==0.34.0",
-    "litellm==1.95.1",
+    "litellm==1.111.1",
 ]
 
 [tool.pytest.ini_options]
