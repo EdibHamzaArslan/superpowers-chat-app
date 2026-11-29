@@ -194,10 +194,10 @@ Deliverable: users can sign up, log in, log out; unauthenticated users are redir
 - Produces: `useMe()` → TanStack query key `["me"]` returning `User | null` (401 → null). `RequireAuth` redirects to `/login` when null. Routes: `/login`, `/signup`, `/` (protected placeholder "Signed in as {username}" + Log out button).
 - Produces: type `User = { id: number; username: string }`.
 
-- [ ] **Step 1: Write the failing tests:** `client.test.ts` — `apiFetch` throws `ApiError` with status 409 and detail `"Username taken"` given a mocked fetch; extracts 422 `detail[0].msg`; returns undefined on 204. `LoginPage.test.tsx` — submitting shows the server's error text on 401; on success navigates to `/`.
-- [ ] **Step 2:** `npm test` → FAIL.
-- [ ] **Step 3:** Implement client, hook, pages (simple centered Tailwind forms), RequireAuth, routes.
-- [ ] **Step 4:** `npm test && npm run lint && npm run build` → pass.
+- [x] **Step 1: Write the failing tests:** `client.test.ts` — `apiFetch` throws `ApiError` with status 409 and detail `"Username taken"` given a mocked fetch; extracts 422 `detail[0].msg`; returns undefined on 204. `LoginPage.test.tsx` — submitting shows the server's error text on 401; on success navigates to `/`.
+- [x] **Step 2:** `npm test` → FAIL.
+- [x] **Step 3:** Implement client, hook, pages (simple centered Tailwind forms), RequireAuth, routes.
+- [x] **Step 4:** `npm test && npm run lint && npm run build` → pass.
 - [ ] **Step 5: Verify** in the stack: `docker compose up --build -d`, sign up in browser at `localhost:8080/signup`, reload stays signed in, log out returns to `/login`.
 - [ ] **Step 6: Commit** `feat(frontend): login, signup, protected routes`; push, open PR "M2: Accounts", update STATUS.md, **stop**.
 
