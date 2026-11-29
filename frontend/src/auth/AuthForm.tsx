@@ -35,6 +35,7 @@ export default function AuthForm({ mode }: Props) {
         body: JSON.stringify({ username, password }),
       }),
     onSuccess: (user) => {
+      queryClient.clear()
       queryClient.setQueryData(['me'], user)
       navigate('/')
     },

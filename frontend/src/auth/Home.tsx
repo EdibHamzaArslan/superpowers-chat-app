@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { apiFetch } from '../api/client'
 import { useMe } from './useMe'
 
@@ -10,6 +10,7 @@ export default function Home() {
   const logout = useMutation({
     mutationFn: () => apiFetch<void>('/api/auth/logout', { method: 'POST' }),
     onSuccess: () => {
+      queryClient.clear()
       queryClient.setQueryData(['me'], null)
       navigate('/login')
     },
@@ -18,6 +19,9 @@ export default function Home() {
   return (
     <main className="space-y-4 p-8">
       <p>Signed in as {user?.username}</p>
+      <Link to="/settings" className="block underline">
+        Settings
+      </Link>
       <button
         onClick={() => logout.mutate()}
         className="rounded border px-3 py-1"
