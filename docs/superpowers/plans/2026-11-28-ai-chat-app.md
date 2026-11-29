@@ -198,8 +198,8 @@ Deliverable: users can sign up, log in, log out; unauthenticated users are redir
 - [x] **Step 2:** `npm test` → FAIL.
 - [x] **Step 3:** Implement client, hook, pages (simple centered Tailwind forms), RequireAuth, routes.
 - [x] **Step 4:** `npm test && npm run lint && npm run build` → pass.
-- [ ] **Step 5: Verify** in the stack: `docker compose up --build -d`, sign up in browser at `localhost:8080/signup`, reload stays signed in, log out returns to `/login`.
-- [ ] **Step 6: Commit** `feat(frontend): login, signup, protected routes`; push, open PR "M2: Accounts", update STATUS.md, **stop**.
+- [x] **Step 5: Verify** in the stack: `docker compose up --build -d`, sign up in browser at `localhost:8080/signup`, reload stays signed in, log out returns to `/login`.
+- [x] **Step 6: Commit** `feat(frontend): login, signup, protected routes`; push, open PR "M2: Accounts", update STATUS.md, **stop**.
 
 ---
 
