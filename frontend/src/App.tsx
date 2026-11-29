@@ -1,11 +1,21 @@
 import { Route, Routes } from 'react-router-dom'
+import Home from './auth/Home'
+import LoginPage from './auth/LoginPage'
+import RequireAuth from './auth/RequireAuth'
+import SignupPage from './auth/SignupPage'
 
 export default function App() {
   return (
     <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/signup" element={<SignupPage />} />
       <Route
         path="/"
-        element={<h1 className="p-8 text-3xl font-bold">AI Chat</h1>}
+        element={
+          <RequireAuth>
+            <Home />
+          </RequireAuth>
+        }
       />
     </Routes>
   )
