@@ -218,13 +218,13 @@ Deliverable: a Settings page where users add/replace/delete/test keys for six pr
 - Produces: `litellm_params(provider: Provider, model: str, api_key: str | None) -> dict` returning kwargs for `litellm.acompletion`: `model` = `anthropic/{m}`, `openai/{m}`, `gemini/{m}`, `groq/{m}`, `openrouter/{m}`, `ollama_chat/{m}` (+ `api_base=settings.ollama_base_url`, `num_ctx=8192`), huggingface → `openai/{m}` + `api_base="https://router.huggingface.co/v1"`; `api_key` included for keyed providers.
 - Produces: `async def stream_chat(provider: Provider, model: str, messages: list[dict], api_key: str | None) -> AsyncIterator[str]` (yields text deltas, skips empty), `async def complete(provider, model, messages, api_key, max_tokens: int = 32) -> str`. Both raise `LLMError(message: str)` with a human-readable message on any LiteLLM exception (auth → "Invalid API key for {provider}", rate limit → "Rate limited by {provider}, try again shortly", not found → "Model {model} not found on {provider}", else "Provider error: {short message}"). **Tests mock at this boundary**; no test calls a real provider.
 - Produces: `CURATED_MODELS: dict[Provider, list[str]]` — a few current model ids per keyed provider (verify ids against provider docs at implementation time; e.g. anthropic `claude-sonnet-5-5`, `claude-haiku-5-5`); `async def ollama_models() -> list[str]` (GET `{ollama_base_url}/api/tags`, 2 s timeout, `[]` on any error).
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `test_litellm_params_each_provider` — parametrized over all seven; asserts exact `model` string, `api_base` for ollama/huggingface, `api_key` absent for ollama and present otherwise.
   - `test_stream_chat_maps_auth_error` — monkeypatch `litellm.acompletion` to raise `litellm.AuthenticationError` → `LLMError("Invalid API key for groq")`.
   - `test_stream_chat_yields_deltas` — fake async stream of chunks `["Hel", "", "lo"]` → `["Hel", "lo"]`.
   - `test_ollama_models_empty_on_error` — unreachable base URL → `[]`.
-- [ ] **Step 2:** Run → FAIL. **Step 3:** Implement. **Step 4:** `uv run pytest -v` → PASS.
-- [ ] **Step 5: Commit** `feat(llm): provider mapping via LiteLLM`
+- [x] **Step 2:** Run → FAIL. **Step 3:** Implement. **Step 4:** `uv run pytest -v` → PASS.
+- [x] **Step 5: Commit** `feat(llm): provider mapping via LiteLLM`
 
 ### Task 7: Encrypted API keys + models endpoint
 
@@ -240,9 +240,9 @@ Deliverable: a Settings page where users add/replace/delete/test keys for six pr
 - Produces: `async def get_api_key(session, user_id: int, provider: Provider) -> str | None` (decrypted; None for ollama or missing), `async def get_key_record(session, user_id, provider) -> ApiKey | None`.
 - Produces endpoints: `GET /api/keys` → `[{provider, last4, updated_at}]`; `PUT /api/keys/{provider} {key}` → 200 `{provider, last4, updated_at}` (upsert, key stripped, min length 8 else 422); `DELETE /api/keys/{provider}` → 204 (404 if none); `POST /api/keys/{provider}/test` → 200 `{ok: bool, error: str | null}` (calls `complete` with the provider's first curated model and `[{"role":"user","content":"ping"}]`, `max_tokens=1`). `provider=ollama` or unknown → 422.
 
-- [ ] **Step 1: Write the failing tests:** `test_put_and_list_key_returns_last4_only` (response and list never contain the full key; `last4 == key[-4:]`); `test_key_encrypted_at_rest` (DB column != plain, `decrypt` round-trips); `test_replace_key_updates_last4`; `test_delete_key_then_404`; `test_keys_isolated_between_users` (bob's `GET /api/keys` is empty after alice adds one; bob's DELETE of alice's provider → 404); `test_ollama_key_rejected_422`; `test_test_endpoint_reports_llm_error` (mock `complete` raising `LLMError("Invalid API key for openai")` → `{ok:false, error:"Invalid API key for openai"}`). `test_models_endpoint.py`: `test_models_endpoint_reflects_keys` (no keys + `ollama_models` mocked `[]` → all unavailable, ollama reason `"Ollama has no models yet"`; after `PUT /api/keys/openai` → openai available; `ollama_models` mocked `["llama3.2:3b"]` → ollama available with that model); `test_models_requires_auth` → 401.
-- [ ] **Step 2:** Run → FAIL. **Step 3:** Implement + migration `0002_api_keys`. **Step 4:** `uv run pytest -v` → PASS.
-- [ ] **Step 5: Commit** `feat(keys): per-user encrypted provider keys and /api/models`
+- [x] **Step 1: Write the failing tests:** `test_put_and_list_key_returns_last4_only` (response and list never contain the full key; `last4 == key[-4:]`); `test_key_encrypted_at_rest` (DB column != plain, `decrypt` round-trips); `test_replace_key_updates_last4`; `test_delete_key_then_404`; `test_keys_isolated_between_users` (bob's `GET /api/keys` is empty after alice adds one; bob's DELETE of alice's provider → 404); `test_ollama_key_rejected_422`; `test_test_endpoint_reports_llm_error` (mock `complete` raising `LLMError("Invalid API key for openai")` → `{ok:false, error:"Invalid API key for openai"}`). `test_models_endpoint.py`: `test_models_endpoint_reflects_keys` (no keys + `ollama_models` mocked `[]` → all unavailable, ollama reason `"Ollama has no models yet"`; after `PUT /api/keys/openai` → openai available; `ollama_models` mocked `["llama3.2:3b"]` → ollama available with that model); `test_models_requires_auth` → 401.
+- [x] **Step 2:** Run → FAIL. **Step 3:** Implement + migration `0002_api_keys`. **Step 4:** `uv run pytest -v` → PASS.
+- [x] **Step 5: Commit** `feat(keys): per-user encrypted provider keys and /api/models`
 
 ### Task 8: Settings page (frontend)
 
@@ -254,10 +254,10 @@ Deliverable: a Settings page where users add/replace/delete/test keys for six pr
 - Produces: route `/settings` (protected). Types `KeyInfo = {provider: Provider; last4: string; updated_at: string}`, `Provider` union of the seven strings, `ModelsEntry = {provider; available; reason: string | null; models: string[]; allows_custom: boolean}`.
 - UI: one row per keyed provider with display name (Claude, OpenAI, Gemini, Groq, OpenRouter, Hugging Face), masked `••••{last4}` or "Not set", password input + Save, Test (shows ✓ or the error text), Delete. Invalidate `["keys"]` and `["models"]` after changes. A note row for Ollama: "Local, no key needed".
 
-- [ ] **Step 1: Write the failing test:** with mocked `apiFetch`, saving a key calls `PUT /api/keys/groq` with `{key}` and the row then shows `••••abcd`; the full key text is not in the document afterwards.
-- [ ] **Step 2:** FAIL → **Step 3:** implement → **Step 4:** `npm test && npm run lint && npm run build` pass.
-- [ ] **Step 5: Verify** in the stack: add a real key (or a fake one → Test shows "Invalid API key for …").
-- [ ] **Step 6: Commit** `feat(frontend): API key settings page`; push, PR "M3: Provider keys & models", STATUS.md, **stop**.
+- [x] **Step 1: Write the failing test:** with mocked `apiFetch`, saving a key calls `PUT /api/keys/groq` with `{key}` and the row then shows `••••abcd`; the full key text is not in the document afterwards.
+- [x] **Step 2:** FAIL → **Step 3:** implement → **Step 4:** `npm test && npm run lint && npm run build` pass.
+- [x] **Step 5: Verify** in the stack: add a real key (or a fake one → Test shows "Invalid API key for …").
+- [x] **Step 6: Commit** `feat(frontend): API key settings page`; push, PR "M3: Provider keys & models", STATUS.md, **stop**.
 
 ---
 
