@@ -18,6 +18,13 @@ async def test_signup_sets_cookie_and_me_works(client):
     assert r.status_code == 201
     assert r.json()["username"] == "alice"
     assert "session" in r.cookies
+    cookie = r.headers["set-cookie"].lower()
+    assert "session=" in cookie
+    assert "httponly" in cookie
+    assert "samesite=lax" in cookie
+    assert "max-age=604800" in cookie
+    assert "path=/" in cookie
+    assert "secure" not in cookie
     me = await client.get("/api/auth/me")
     assert me.status_code == 200
     assert me.json() == r.json()

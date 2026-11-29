@@ -53,13 +53,18 @@ describe('LoginPage', () => {
   })
 
   it('navigates to / on success', async () => {
+    let loggedIn = false
     vi.stubGlobal(
       'fetch',
-      vi.fn(async (path: string) =>
-        path === '/api/auth/me'
-          ? json(401, { detail: 'Not authenticated' })
-          : json(200, { id: 1, username: 'alice' }),
-      ),
+      vi.fn(async (path: string) => {
+        if (path === '/api/auth/me') {
+          return loggedIn
+            ? json(200, { id: 1, username: 'alice' })
+            : json(401, { detail: 'Not authenticated' })
+        }
+        loggedIn = true
+        return json(200, { id: 1, username: 'alice' })
+      }),
     )
     renderLogin()
     submit()

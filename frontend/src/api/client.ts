@@ -33,7 +33,10 @@ export async function apiFetch<T>(
   })
   if (!res.ok) {
     const body: unknown = await res.json().catch(() => null)
-    throw new ApiError(res.status, extractDetail(body, res.statusText))
+    throw new ApiError(
+      res.status,
+      extractDetail(body, res.statusText || `Request failed (${res.status})`),
+    )
   }
   if (res.status === 204) return undefined as T
   return (await res.json()) as T

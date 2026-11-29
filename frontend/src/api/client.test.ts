@@ -32,6 +32,20 @@ describe('apiFetch', () => {
     expect((err as ApiError).detail).toBe('String too short')
   })
 
+  it('falls back to a status message for a non-JSON error body', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response('Bad Gateway', { status: 502, statusText: '' }),
+      ),
+    )
+    const err = await apiFetch('/api/x').catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(ApiError)
+    expect((err as ApiError).status).toBe(502)
+    expect((err as ApiError).detail).toBe('Request failed (502)')
+  })
+
   it('returns undefined on 204', async () => {
     mockFetch(204)
     await expect(apiFetch('/api/auth/logout')).resolves.toBeUndefined()

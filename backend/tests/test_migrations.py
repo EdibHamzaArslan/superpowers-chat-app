@@ -13,14 +13,15 @@ DB_NAME = "chat_migrate_test"
 
 
 def _alembic(url: str, *args: str) -> None:
-    subprocess.run(
+    r = subprocess.run(
         [sys.executable, "-m", "alembic", *args],
         cwd=BACKEND_DIR,
         env={**os.environ, "DATABASE_URL": url},
-        check=True,
+        check=False,
         capture_output=True,
         text=True,
     )
+    assert r.returncode == 0, r.stderr + r.stdout
 
 
 async def test_upgrade_head_on_empty_db_matches_models():
