@@ -2,7 +2,13 @@ import { useEffect, useRef } from 'react'
 import type { Message } from '../api/types'
 import MessageView from './MessageView'
 
-export type Pending = { content: string; text: string; model: string }
+export type Pending = {
+  content: string
+  text: string
+  model: string
+  /** Server message count when the send started; later server copies are hidden while pending. */
+  baseCount: number
+}
 
 export default function MessageList({
   messages,
@@ -12,14 +18,15 @@ export default function MessageList({
   pending: Pending | null
 }) {
   const end = useRef<HTMLDivElement>(null)
-  const size = messages.length + (pending ? pending.text.length + 1 : 0)
+  const shown = pending ? messages.slice(0, pending.baseCount) : messages
+  const size = shown.length + (pending ? pending.text.length + 1 : 0)
   useEffect(() => {
     end.current?.scrollIntoView?.({ block: 'end' })
   }, [size])
 
   return (
     <div className="flex-1 space-y-6 overflow-y-auto p-6">
-      {messages.map((m) => (
+      {shown.map((m) => (
         <MessageView key={m.id} message={m} />
       ))}
       {pending && (

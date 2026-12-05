@@ -56,7 +56,14 @@ function ChatPane({ chatId }: { chatId: number | null }) {
     const ctrl = new AbortController()
     abortRef.current = ctrl
     setSendError(null)
-    setPending({ content, text: '', model: sel.model })
+    setPending({
+      content,
+      text: '',
+      model: sel.model,
+      baseCount:
+        queryClient.getQueryData<ChatDetail>(['chat', id])?.messages.length ??
+        0,
+    })
     await streamMessage(
       id,
       { content, provider: sel.provider, model: sel.model },
