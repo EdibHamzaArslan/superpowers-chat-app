@@ -22,7 +22,8 @@ Context is precious. A session is either **planning** or **development**, never 
 2. Start from fresh `main`: `git checkout main && git pull`, then `git checkout -b <milestone branch>`.
 3. Execute with **superpowers:subagent-driven-development** (owner's choice): a fresh implementer
    subagent per task with TDD, a fresh reviewer per task before the next starts, a whole-branch
-   review at the end. Tick the plan checkboxes; commit per task.
+   review at the end. Tick the plan checkboxes; commit per task. Keep the main session lean:
+   follow `docs/COORDINATOR_RULES.md` (what to read, subagent report format).
 4. Finish: all tests + lint pass, verification steps done, push, `gh pr create --base main`,
    update STATUS.md (milestone `IN REVIEW`, PR link), commit + push, **stop the session**.
 5. Never start the next milestone until the owner has merged the previous PR.
@@ -32,12 +33,6 @@ interface must change, scope must grow, a library can't do what the plan assumes
 around it. Write `docs/superpowers/plans/change-requests/NNN-<slug>.md` (found / why the plan fails /
 proposed change / impact on later tasks), set the milestone to `BLOCKED` in STATUS.md, commit +
 push the branch, and end the session. Choices the plan explicitly leaves open are not change requests.
-
-## Handoffs
-
-- "Write a handoff": follow `docs/HANDOFF_RULES.md`, save to `docs/handoffs/YYYY-MM-DD-HHMM-<topic>.md`.
-- "Continue from handoff": read the named file, or the newest `IN PROGRESS` one in `docs/handoffs/`.
-- When the handoff's work is done, delete the file (`git rm`) and commit.
 
 ## Git & PRs
 
