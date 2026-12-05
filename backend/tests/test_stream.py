@@ -4,6 +4,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
+from app.chats import streaming
 from app.chats.models import Chat, Message
 from app.chats.streaming import sse, stream_reply
 from app.keys.service import upsert_key
@@ -250,3 +251,32 @@ async def test_first_reply_sets_title(auth_client, session, fake_llm):
     assert parse(r.text)[-1][1]["title"] is None
     await session.refresh(chat)
     assert chat.title == "Docker networking basics"
+
+
+async def test_disconnect_closes_upstream_stream(auth_client, session, monkeypatch):
+    # Explicit close must happen before the partial save, not later via the GC finalizer.
+    order: list[str] = []
+
+    async def fake_stream(provider, model, messages, api_key):
+        try:
+            yield "a"
+            yield "b"
+        finally:
+            order.append("upstream_closed")
+
+    real_save = streaming._save_reply
+
+    async def spy_save(*args, **kwargs):
+        order.append("saved")
+        return await real_save(*args, **kwargs)
+
+    monkeypatch.setattr(llm_client, "stream_chat", fake_stream)
+    monkeypatch.setattr(streaming, "_save_reply", spy_save)
+    c = await auth_client("alice")
+    cid = await new_chat(c)
+    session.add(Message(chat_id=cid, role="user", content="hi"))
+    await session.commit()
+    gen = stream_reply(cid, Provider.ollama, "llama3", None, "hi")
+    await anext(gen)
+    await gen.aclose()
+    assert order == ["upstream_closed", "saved"]

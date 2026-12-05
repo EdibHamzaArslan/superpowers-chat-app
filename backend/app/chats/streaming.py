@@ -1,6 +1,7 @@
 import asyncio
 import json
 from collections.abc import AsyncIterator
+from contextlib import aclosing
 
 from sqlalchemy import func, select
 
@@ -92,9 +93,12 @@ async def stream_reply(
             yield sse("citations", {"citations": citations})
         error: str | None = None
         try:
-            async for token in llm_client.stream_chat(provider, model, messages, api_key):
-                parts.append(token)
-                yield sse("token", {"text": token})
+            async with aclosing(
+                llm_client.stream_chat(provider, model, messages, api_key)
+            ) as upstream:
+                async for token in upstream:
+                    parts.append(token)
+                    yield sse("token", {"text": token})
         except LLMError as exc:
             error = exc.message
         if error is not None:
