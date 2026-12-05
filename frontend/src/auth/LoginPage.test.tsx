@@ -62,12 +62,17 @@ describe('LoginPage', () => {
             ? json(200, { id: 1, username: 'alice' })
             : json(401, { detail: 'Not authenticated' })
         }
-        loggedIn = true
-        return json(200, { id: 1, username: 'alice' })
+        if (path === '/api/auth/login') {
+          loggedIn = true
+          return json(200, { id: 1, username: 'alice' })
+        }
+        return json(200, [])
       }),
     )
     renderLogin()
     submit()
-    expect(await screen.findByText('Signed in as alice')).toBeInTheDocument()
+    expect(
+      await screen.findByRole('link', { name: '+ New chat' }),
+    ).toBeInTheDocument()
   })
 })
