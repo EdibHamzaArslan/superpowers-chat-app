@@ -38,17 +38,18 @@ describe('App', () => {
     ).toBeInTheDocument()
   })
 
-  it('shows the signed-in user at /', async () => {
+  it('shows the chat page with the signed-in user at /', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(
-        async () =>
-          new Response(JSON.stringify({ id: 1, username: 'alice' }), {
-            status: 200,
-          }),
-      ),
+      vi.fn(async (path: string) => {
+        const body = path === '/api/auth/me' ? { id: 1, username: 'alice' } : []
+        return new Response(JSON.stringify(body), { status: 200 })
+      }),
     )
     renderAt('/')
-    expect(await screen.findByText('Signed in as alice')).toBeInTheDocument()
+    expect(
+      await screen.findByRole('link', { name: '+ New chat' }),
+    ).toBeInTheDocument()
+    expect(await screen.findByText(/alice/)).toBeInTheDocument()
   })
 })

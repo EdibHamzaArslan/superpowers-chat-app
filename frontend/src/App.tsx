@@ -1,8 +1,8 @@
 import { Route, Routes } from 'react-router-dom'
-import Home from './auth/Home'
 import LoginPage from './auth/LoginPage'
 import RequireAuth from './auth/RequireAuth'
 import SignupPage from './auth/SignupPage'
+import ChatPage from './chat/ChatPage'
 import SettingsPage from './settings/SettingsPage'
 
 export default function App() {
@@ -14,7 +14,15 @@ export default function App() {
         path="/"
         element={
           <RequireAuth>
-            <Home />
+            <ChatPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/c/:chatId"
+        element={
+          <RequireAuth>
+            <ChatPage />
           </RequireAuth>
         }
       />

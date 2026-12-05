@@ -278,9 +278,9 @@ Deliverable: chats in a sidebar, streamed answers rendered as Markdown, model sw
 - Produces: `ContextChunk` dataclass (`n: int`, `label: str`, `text: str`) and `build_messages(system_prompt: str | None, history: list[dict], context: list[ContextChunk], budget_chars: int) -> list[dict]` — output order: system message (user's system prompt, then, if context non-empty, the RAG instruction + numbered context block `[n] label\ntext`), then trimmed history ending with the latest user message. Trimming: drop oldest history messages until total chars ≤ budget; never drop the system message or the last user message; if the last user message alone exceeds the remaining budget, truncate it from the middle with `"\n…[truncated]…\n"`.
 - RAG instruction text (exact): `"Answer using the numbered context below when it is relevant. Cite sources inline as [n]. If the context does not contain the answer, say so and answer from general knowledge."`
 
-- [ ] **Step 1: Write the failing tests:** `test_create_list_get_chat`; `test_list_sorted_by_updated_desc`; `test_patch_system_prompt`; `test_delete_chat_cascades_messages`; `test_chat_other_user_404` (GET/PATCH/DELETE as bob → 404). `test_prompt.py`: `test_no_context_no_system` → only history; `test_system_prompt_first`; `test_context_block_numbered` (contains `"[1] report.pdf p.4"` and the exact RAG instruction); `test_trim_drops_oldest_keeps_last_user`; `test_huge_last_message_truncated_middle` (budget 100, message 1000 chars → contains `"…[truncated]…"`, length ≤ budget + marker length).
-- [ ] **Step 2:** FAIL → **Step 3:** implement + migration → **Step 4:** PASS.
-- [ ] **Step 5: Commit** `feat(chats): chat CRUD and prompt builder`
+- [x] **Step 1: Write the failing tests:** `test_create_list_get_chat`; `test_list_sorted_by_updated_desc`; `test_patch_system_prompt`; `test_delete_chat_cascades_messages`; `test_chat_other_user_404` (GET/PATCH/DELETE as bob → 404). `test_prompt.py`: `test_no_context_no_system` → only history; `test_system_prompt_first`; `test_context_block_numbered` (contains `"[1] report.pdf p.4"` and the exact RAG instruction); `test_trim_drops_oldest_keeps_last_user`; `test_huge_last_message_truncated_middle` (budget 100, message 1000 chars → contains `"…[truncated]…"`, length ≤ budget + marker length).
+- [x] **Step 2:** FAIL → **Step 3:** implement + migration → **Step 4:** PASS.
+- [x] **Step 5: Commit** `feat(chats): chat CRUD and prompt builder`
 
 ### Task 10: Streaming messages + titles
 
@@ -298,7 +298,7 @@ Deliverable: chats in a sidebar, streamed answers rendered as Markdown, model sw
   - Assistant message saved with provider/model/citations: `complete` on success; on `LLMError` → content = partial text, `status="error"`, `error` event with `LLMError.message`; on client disconnect (`asyncio.CancelledError` / `request.is_disconnected()`) → saved `status="partial"`. Persistence of the assistant message must happen in a `finally`/shielded block with its own session so it survives cancellation.
 - Produces: `fallback_title(text: str) -> str` (first 40 chars, cut at a word boundary, `…` if cut); `async def make_title(provider, model, api_key, first_user_message: str) -> str` (asks with prompt `"Write a short title (at most 6 words) for a conversation that starts with this message. Reply with the title only.\n\n{message}"`, strips quotes/punctuation at ends, keeps ≤6 words; on `LLMError` or empty → `fallback_title`). Called after the first assistant reply when `chat.title is None`, before `done`, with a 10 s timeout; the result is returned in `done.title`.
 
-- [ ] **Step 1: Write the failing tests** (`stream_chat` and `complete` monkeypatched):
+- [x] **Step 1: Write the failing tests** (`stream_chat` and `complete` monkeypatched):
   - `test_stream_happy_path` — events parse to `token`×n then `done`; DB has user + assistant messages, assistant `content == "".join(tokens)`, `provider/model` set, `status == "complete"`; chat `last_model` updated.
   - `test_stream_no_key_400` — provider `openai` without key → 400 exact detail, no messages saved.
   - `test_stream_ollama_needs_no_key` — provider `ollama` works with no keys.
@@ -308,8 +308,8 @@ Deliverable: chats in a sidebar, streamed answers rendered as Markdown, model sw
   - `test_stream_other_user_404`.
   - `test_first_reply_sets_title` — `complete` returns `'"Docker networking basics."'` → `done.title == "Docker networking basics"`, chat title persisted; second message doesn't re-title.
   - `test_titles.py`: `test_fallback_title_word_boundary`; `test_make_title_falls_back_on_error`; `test_make_title_caps_six_words`.
-- [ ] **Step 2:** FAIL → **Step 3:** implement → **Step 4:** `uv run pytest -v` PASS.
-- [ ] **Step 5: Commit** `feat(chats): SSE streaming, partial saves, auto titles`
+- [x] **Step 2:** FAIL → **Step 3:** implement → **Step 4:** `uv run pytest -v` PASS.
+- [x] **Step 5: Commit** `feat(chats): SSE streaming, partial saves, auto titles`
 
 ### Task 11: Chat UI
 
@@ -327,8 +327,8 @@ Deliverable: chats in a sidebar, streamed answers rendered as Markdown, model sw
 - Types: `Citation = {n: number; document_id: number; chunk_id: number; label: string}`, `Message` mirrors `MessageOut`, `ChatSummary`, `ChatDetail`.
 - UI behaviour (spec §8 layout): sidebar "New chat", chats grouped Today / Yesterday / Previous 7 days / Older, user menu with Settings + Log out. Header: `ModelPicker` (provider select listing only `available` providers from `/api/models`, unavailable ones disabled with their `reason`; model select from `models` plus "Custom model id…" text input), defaulting to the chat's `last_provider/last_model`, else first available. ⚙ opens a small dialog to edit the system prompt (PATCH). Messages: user bubbles; assistant rendered with react-markdown + GFM + code highlighting, small label with the model id, `status` error/partial shown as a subtle notice. Composer: textarea, Enter sends, Shift+Enter newline, Stop button aborts the stream while streaming. On `done`, invalidate `["chats"]` and `["chat", id]`. If no provider is available show "Add an API key in Settings or wait for Ollama to finish downloading its model".
 
-- [ ] **Step 1: Write the failing tests:** `sse.test.ts` — two events in one buffer; one event split across two calls (rest carried); `\r\n` line endings. `stream.test.ts` — mocked fetch body emitting `citations`, `token`, `token`, `done` → handlers called in order with parsed data; 400 response → `onError("No API key for openai. Add one in Settings.")`. `ModelPicker.test.tsx` — unavailable provider option disabled and shows reason; choosing "Custom model id…" reveals an input and emits the typed model. `MessageView.test.tsx` — renders markdown code block as `<code>`, shows model label, shows error notice for `status="error"`.
-- [ ] **Step 2:** FAIL → **Step 3:** implement → **Step 4:** `npm test && npm run lint && npm run build` pass.
+- [x] **Step 1: Write the failing tests:** `sse.test.ts` — two events in one buffer; one event split across two calls (rest carried); `\r\n` line endings. `stream.test.ts` — mocked fetch body emitting `citations`, `token`, `token`, `done` → handlers called in order with parsed data; 400 response → `onError("No API key for openai. Add one in Settings.")`. `ModelPicker.test.tsx` — unavailable provider option disabled and shows reason; choosing "Custom model id…" reveals an input and emits the typed model. `MessageView.test.tsx` — renders markdown code block as `<code>`, shows model label, shows error notice for `status="error"`.
+- [x] **Step 2:** FAIL → **Step 3:** implement → **Step 4:** `npm test && npm run lint && npm run build` pass.
 - [ ] **Step 5: Verify** in the stack with zero keys: new chat, pick Ollama `llama3.2:3b`, send "Explain Docker volumes in 3 bullets" → tokens stream visibly (not all at once — confirms nginx buffering is off), Markdown renders, title appears in the sidebar; Stop mid-answer keeps the partial text after reload; set a system prompt "Answer only in French" → next answer in French.
 - [ ] **Step 6: Commit** `feat(frontend): chat UI with streaming and model switching`; push, PR "M4: Chat", STATUS.md, **stop**.
 
