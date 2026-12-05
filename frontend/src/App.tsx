@@ -3,6 +3,7 @@ import Home from './auth/Home'
 import LoginPage from './auth/LoginPage'
 import RequireAuth from './auth/RequireAuth'
 import SignupPage from './auth/SignupPage'
+import SettingsPage from './settings/SettingsPage'
 
 export default function App() {
   return (
@@ -14,6 +15,14 @@ export default function App() {
         element={
           <RequireAuth>
             <Home />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/settings"
+        element={
+          <RequireAuth>
+            <SettingsPage />
           </RequireAuth>
         }
       />
