@@ -22,7 +22,8 @@ Context is precious. A session is either **planning** or **development**, never 
 2. Start from fresh `main`: `git checkout main && git pull`, then `git checkout -b <milestone branch>`.
 3. Execute with **superpowers:subagent-driven-development** (owner's choice): a fresh implementer
    subagent per task with TDD, a fresh reviewer per task before the next starts, a whole-branch
-   review at the end. Tick the plan checkboxes; commit per task.
+   review at the end. Tick the plan checkboxes; commit per task. Keep the main session lean:
+   follow `docs/COORDINATOR_RULES.md` (what to read, subagent report format).
 4. Finish: all tests + lint pass, verification steps done, push, `gh pr create --base main`,
    update STATUS.md (milestone `IN REVIEW`, PR link), commit + push, **stop the session**.
 5. Never start the next milestone until the owner has merged the previous PR.
