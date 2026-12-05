@@ -33,6 +33,12 @@ around it. Write `docs/superpowers/plans/change-requests/NNN-<slug>.md` (found /
 proposed change / impact on later tasks), set the milestone to `BLOCKED` in STATUS.md, commit +
 push the branch, and end the session. Choices the plan explicitly leaves open are not change requests.
 
+## Handoffs
+
+- "Write a handoff": follow `docs/HANDOFF_RULES.md`, save to `docs/handoffs/YYYY-MM-DD-HHMM-<topic>.md`.
+- "Continue from handoff": read the named file, or the newest `IN PROGRESS` one in `docs/handoffs/`.
+- When the handoff's work is done, delete the file (`git rm`) and commit.
+
 ## Git & PRs
 
 - Remote: `https://github.com/EdibHamzaArslan/superpowers-chat-app`. One branch + one PR per milestone.
