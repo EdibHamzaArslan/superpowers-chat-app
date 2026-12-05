@@ -41,7 +41,8 @@ def test_trim_drops_oldest_keeps_last_user():
         {"role": "user", "content": "c" * 40},
     ]
     out = build_messages("sys", history, [], 3 + 80)
-    assert out == [{"role": "system", "content": "sys"}, *history[1:]]
+    # the orphaned leading assistant turn is dropped too (providers reject it as first turn)
+    assert out == [{"role": "system", "content": "sys"}, history[2]]
     out = build_messages("sys", history, [], 3 + 45)
     assert out == [{"role": "system", "content": "sys"}, history[2]]
     assert sum(len(m["content"]) for m in out) <= 48
@@ -62,3 +63,14 @@ def test_system_never_dropped_and_budget_floors_at_zero():
     assert out[0]["content"] == "s" * 50
     assert "…[truncated]…" in out[1]["content"]
     assert "q" not in out[1]["content"]
+
+
+def test_trimming_never_leaves_assistant_first():
+    history = [
+        {"role": "user", "content": "u" * 10},
+        {"role": "assistant", "content": "a" * 10},
+        {"role": "user", "content": "q" * 10},
+    ]
+    out = build_messages(None, history, [], 25)
+    assert [m["role"] for m in out] == ["user"]
+    assert out[0]["content"] == "q" * 10

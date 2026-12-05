@@ -1,12 +1,24 @@
+from cryptography.fernet import InvalidToken
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
+from fastapi.responses import StreamingResponse
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.deps import current_user
 from app.auth.models import User
 from app.chats.models import Chat, Message
-from app.chats.schemas import ChatCreate, ChatDetail, ChatOut, ChatPatch, ChatSummary
+from app.chats.schemas import (
+    ChatCreate,
+    ChatDetail,
+    ChatOut,
+    ChatPatch,
+    ChatSummary,
+    MessageCreate,
+)
+from app.chats.streaming import stream_reply
 from app.db import get_session
+from app.keys.service import get_api_key
+from app.llm.providers import KEYED_PROVIDERS
 
 router = APIRouter(prefix="/api/chats", tags=["chats"])
 
@@ -80,3 +92,34 @@ async def delete_chat(
     chat = await get_owned_chat(session, chat_id, user)
     await session.delete(chat)
     await session.commit()
+
+
+@router.post("/{chat_id}/messages")
+async def send_message(
+    chat_id: int,
+    body: MessageCreate,
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_session),
+) -> StreamingResponse:
+    chat = await get_owned_chat(session, chat_id, user)
+    api_key = None
+    if body.provider in KEYED_PROVIDERS:
+        try:
+            api_key = await get_api_key(session, user.id, body.provider)
+        except InvalidToken:
+            api_key = None
+        if not api_key:
+            raise HTTPException(
+                status_code=400,
+                detail=f"No API key for {body.provider}. Add one in Settings.",
+            )
+    session.add(Message(chat_id=chat.id, role="user", content=body.content))
+    chat.last_provider = body.provider.value
+    chat.last_model = body.model
+    chat.updated_at = func.now()
+    await session.commit()
+    return StreamingResponse(
+        stream_reply(chat.id, body.provider, body.model, api_key, body.content),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )

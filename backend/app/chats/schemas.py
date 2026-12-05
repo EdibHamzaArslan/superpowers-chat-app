@@ -1,7 +1,9 @@
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+from app.llm.providers import Provider
 
 Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 SystemPrompt = Annotated[str, StringConstraints(max_length=8000)]
@@ -46,3 +48,9 @@ class MessageOut(BaseModel):
 class ChatDetail(ChatOut):
     messages: list[MessageOut]
     documents: list = []
+
+
+class MessageCreate(BaseModel):
+    content: str = Field(min_length=1, max_length=100000)
+    provider: Provider
+    model: str = Field(min_length=1, max_length=200)

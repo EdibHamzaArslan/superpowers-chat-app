@@ -42,6 +42,9 @@ def build_messages(
     remaining = budget_chars - sum(len(m["content"]) for m in system)
     while len(kept) > 1 and sum(len(m["content"]) for m in kept) > remaining:
         kept.pop(0)
+    # Providers such as Anthropic reject a conversation that starts with an assistant turn.
+    while len(kept) > 1 and kept[0]["role"] == "assistant":
+        kept.pop(0)
     if kept and len(kept[-1]["content"]) > remaining:
         kept[-1] = {**kept[-1], "content": _truncate_middle(kept[-1]["content"], remaining)}
     return system + kept
