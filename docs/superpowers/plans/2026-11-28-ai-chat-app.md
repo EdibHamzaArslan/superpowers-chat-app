@@ -278,9 +278,9 @@ Deliverable: chats in a sidebar, streamed answers rendered as Markdown, model sw
 - Produces: `ContextChunk` dataclass (`n: int`, `label: str`, `text: str`) and `build_messages(system_prompt: str | None, history: list[dict], context: list[ContextChunk], budget_chars: int) -> list[dict]` — output order: system message (user's system prompt, then, if context non-empty, the RAG instruction + numbered context block `[n] label\ntext`), then trimmed history ending with the latest user message. Trimming: drop oldest history messages until total chars ≤ budget; never drop the system message or the last user message; if the last user message alone exceeds the remaining budget, truncate it from the middle with `"\n…[truncated]…\n"`.
 - RAG instruction text (exact): `"Answer using the numbered context below when it is relevant. Cite sources inline as [n]. If the context does not contain the answer, say so and answer from general knowledge."`
 
-- [ ] **Step 1: Write the failing tests:** `test_create_list_get_chat`; `test_list_sorted_by_updated_desc`; `test_patch_system_prompt`; `test_delete_chat_cascades_messages`; `test_chat_other_user_404` (GET/PATCH/DELETE as bob → 404). `test_prompt.py`: `test_no_context_no_system` → only history; `test_system_prompt_first`; `test_context_block_numbered` (contains `"[1] report.pdf p.4"` and the exact RAG instruction); `test_trim_drops_oldest_keeps_last_user`; `test_huge_last_message_truncated_middle` (budget 100, message 1000 chars → contains `"…[truncated]…"`, length ≤ budget + marker length).
-- [ ] **Step 2:** FAIL → **Step 3:** implement + migration → **Step 4:** PASS.
-- [ ] **Step 5: Commit** `feat(chats): chat CRUD and prompt builder`
+- [x] **Step 1: Write the failing tests:** `test_create_list_get_chat`; `test_list_sorted_by_updated_desc`; `test_patch_system_prompt`; `test_delete_chat_cascades_messages`; `test_chat_other_user_404` (GET/PATCH/DELETE as bob → 404). `test_prompt.py`: `test_no_context_no_system` → only history; `test_system_prompt_first`; `test_context_block_numbered` (contains `"[1] report.pdf p.4"` and the exact RAG instruction); `test_trim_drops_oldest_keeps_last_user`; `test_huge_last_message_truncated_middle` (budget 100, message 1000 chars → contains `"…[truncated]…"`, length ≤ budget + marker length).
+- [x] **Step 2:** FAIL → **Step 3:** implement + migration → **Step 4:** PASS.
+- [x] **Step 5: Commit** `feat(chats): chat CRUD and prompt builder`
 
 ### Task 10: Streaming messages + titles
 
