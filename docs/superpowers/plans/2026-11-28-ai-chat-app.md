@@ -298,7 +298,7 @@ Deliverable: chats in a sidebar, streamed answers rendered as Markdown, model sw
   - Assistant message saved with provider/model/citations: `complete` on success; on `LLMError` → content = partial text, `status="error"`, `error` event with `LLMError.message`; on client disconnect (`asyncio.CancelledError` / `request.is_disconnected()`) → saved `status="partial"`. Persistence of the assistant message must happen in a `finally`/shielded block with its own session so it survives cancellation.
 - Produces: `fallback_title(text: str) -> str` (first 40 chars, cut at a word boundary, `…` if cut); `async def make_title(provider, model, api_key, first_user_message: str) -> str` (asks with prompt `"Write a short title (at most 6 words) for a conversation that starts with this message. Reply with the title only.\n\n{message}"`, strips quotes/punctuation at ends, keeps ≤6 words; on `LLMError` or empty → `fallback_title`). Called after the first assistant reply when `chat.title is None`, before `done`, with a 10 s timeout; the result is returned in `done.title`.
 
-- [ ] **Step 1: Write the failing tests** (`stream_chat` and `complete` monkeypatched):
+- [x] **Step 1: Write the failing tests** (`stream_chat` and `complete` monkeypatched):
   - `test_stream_happy_path` — events parse to `token`×n then `done`; DB has user + assistant messages, assistant `content == "".join(tokens)`, `provider/model` set, `status == "complete"`; chat `last_model` updated.
   - `test_stream_no_key_400` — provider `openai` without key → 400 exact detail, no messages saved.
   - `test_stream_ollama_needs_no_key` — provider `ollama` works with no keys.
@@ -308,8 +308,8 @@ Deliverable: chats in a sidebar, streamed answers rendered as Markdown, model sw
   - `test_stream_other_user_404`.
   - `test_first_reply_sets_title` — `complete` returns `'"Docker networking basics."'` → `done.title == "Docker networking basics"`, chat title persisted; second message doesn't re-title.
   - `test_titles.py`: `test_fallback_title_word_boundary`; `test_make_title_falls_back_on_error`; `test_make_title_caps_six_words`.
-- [ ] **Step 2:** FAIL → **Step 3:** implement → **Step 4:** `uv run pytest -v` PASS.
-- [ ] **Step 5: Commit** `feat(chats): SSE streaming, partial saves, auto titles`
+- [x] **Step 2:** FAIL → **Step 3:** implement → **Step 4:** `uv run pytest -v` PASS.
+- [x] **Step 5: Commit** `feat(chats): SSE streaming, partial saves, auto titles`
 
 ### Task 11: Chat UI
 
